@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>S K Hosiery — Multi-Bill GST Consolidator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans Devanagari & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Devanagari:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Custom scrollbar for the expanded catalog list */
+        .dropdown-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+        .dropdown-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        .dropdown-scroll::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 8px;
+        }
+        .dropdown-scroll::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+        /* Print styles: only show Display 2 (#printable-area) cleanly */
+        @media print {
+            body {
+                background-color: #ffffff !important;
+                padding: 0 !important;
+            }
+            body * {
+                visibility: hidden;
+            }
+            #printable-area, #printable-area * {
+                visibility: visible;
+            }
+            #printable-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased pb-14">
+
+    <!-- Top Sticky Indigo Header -->
+    <header class="bg-gradient-to-r from-indigo-950 via-indigo-900 to-blue-900 text-white shadow-md sticky top-0 z-30 no-print">
+        <div class="max-w-5xl mx-auto px-3.5 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-3">
+                <div class="bg-amber-400/20 border border-amber-300/30 px-2.5 py-2 rounded-xl text-amber-300 font-black text-base tracking-tight">
+                    SK
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-xl font-extrabold tracking-tight leading-tight">S K Hosiery • GST बिल कैलकुलेटर</h1>
+                    <p id="header-subtitle" class="text-[11px] sm:text-xs text-indigo-200 mt-0.5">50+ बिल ऑटो-मर्ज • पीस व बॉक्स सिस्टम • 2.5% GST + 2.5% SGST</p>
+                </div>
+            </div>
+            <button type="button" id="btn-open-reset" class="bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow transition flex items-center gap-1.5 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                <span>नया बिल शुरू करें</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Toast Notification -->
+    <div id="toast-box" class="fixed bottom-5 right-5 left-5 sm:left-auto z-50 hidden pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-sm font-bold border border-slate-700 max-w-md ml-auto">
+            <span id="toast-icon" class="text-base">✅</span>
+            <span id="toast-msg">संदेश</span>
+        </div>
+    </div>
+
+    <!-- Custom Reset Confirmation Modal -->
+    <div id="reset-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+            <h3 class="text-lg font-extrabold text-slate-900 text-center mb-1.5">क्या आप पुराने बिल साफ करना चाहते हैं?</h3>
+            <p class="text-xs sm:text-sm text-slate-600 text-center mb-5">सारे बिलों की एंट्री हट जाएगी (आपके सेव किए गए नए आइटम और HSN कोड सुरक्षित रहेंगे)।</p>
+            <div class="flex gap-3">
+                <button type="button" id="btn-cancel-reset" class="flex-1 py-3 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-50 cursor-pointer">रद्द करें</button>
+                <button type="button" id="btn-confirm-reset" class="flex-1 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow cursor-pointer">हाँ, साफ करें</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Existing Entry Modal -->
+    <div id="edit-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-indigo-200">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200 mb-4">
+                <h3 class="text-base font-extrabold text-slate-900">✏️ एंट्री सुधारें</h3>
+                <button type="button" id="btn-close-edit" class="text-slate-500 hover:text-slate-800 font-bold px-2.5 py-1 rounded-lg bg-slate-100 cursor-pointer">✕</button>
+            </div>
+            <div class="space-y-3">
+                <input type="hidden" id="edit-id">
+                <div>
+                    <label for="edit-name" class="block text-xs font-bold text-slate-700 mb-1">आइटम का नाम</label>
+                    <input type="text" id="edit-name" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 focus:border-indigo-600 outline-none text-sm font-bold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">यूनिट चुनें (पीस या बॉक्स)</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="edit-unit-pcs" class="py-2.5 rounded-xl border-2 font-extrabold text-xs transition cursor-pointer">👕 पीस (Pcs)</button>
+                        <button type="button" id="edit-unit-box" class="py-2.5 rounded-xl border-2 font-extrabold text-xs transition cursor-pointer">📦 बॉक्स (Box)</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div>
+                        <label for="edit-hsn" class="block text-xs font-bold text-slate-700 mb-1">HSN कोड</label>
+                        <input type="text" id="edit-hsn" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 focus:border-indigo-600 outline-none text-sm font-mono font-bold">
+                    </div>
+                    <div>
+                        <label for="edit-qty" id="edit-qty-label" class="block text-xs font-bold text-slate-700 mb-1">कुल पीस</label>
+                        <input type="number" id="edit-qty" min="1" step="1" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 focus:border-indigo-600 outline-none text-sm font-bold">
+                    </div>
+                    <div>
+                        <label for="edit-rate" id="edit-rate-label" class="block text-xs font-bold text-slate-700 mb-1">रेट (₹ / पीस)</label>
+                        <input type="number" id="edit-rate" min="0.01" step="0.01" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 focus:border-indigo-600 outline-none text-sm font-bold">
+                    </div>
+                </div>
+                <div class="flex gap-2.5 pt-2">
+                    <button type="button" id="btn-cancel-edit" class="flex-1 py-3 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm cursor-pointer">रद्द करें</button>
+                    <button type="button" id="btn-save-edit" class="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow cursor-pointer">सुधार सेव करें</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="max-w-5xl mx-auto px-3 sm:px-5 pt-4 space-y-5">
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 1: आइटम ऐड + फुल स्क्रॉल ड्रॉपडाउन + पीस/बॉक्स फॉर्म               -->
+        <!-- ===================================================================== -->
+        <section class="bg-white rounded-3xl shadow-sm border border-slate-200 p-4 sm:p-6 no-print">
+
+            <!-- Top Action Bar: "+ आइटम ऐड" Button & GST Slab -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 pb-4 mb-4 border-b border-slate-100">
+                <button type="button" id="btn-toggle-add-item"
+                    class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-sm font-extrabold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center gap-2 cursor-pointer">
+                    <span class="text-base leading-none">+</span>
+                    <span>आइटम ऐड</span>
+                </button>
+
+                <div class="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                    <label for="gst-slab" class="text-xs font-bold text-slate-600">GST दर:</label>
+                    <select id="gst-slab" class="bg-white text-xs sm:text-sm font-extrabold text-indigo-800 border border-slate-300 rounded-lg px-2.5 py-1.5 outline-none focus:border-indigo-600 cursor-pointer">
+                        <option value="5" selected>5% (2.5% + 2.5%)</option>
+                        <option value="12">12% (6% + 6%)</option>
+                        <option value="18">18% (9% + 9%)</option>
+                        <option value="0">0% (Tax Free)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- INLINE "+ आइटम ऐड" BOX -->
+            <div id="add-item-box" class="hidden mb-5 bg-emerald-50 border-2 border-emerald-400 rounded-2xl p-4 shadow-xs">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm sm:text-base font-extrabold text-emerald-950">➕ नया आइटम और HSN कोड जोड़ें</h3>
+                    <button type="button" id="btn-close-add-item" class="text-xs font-bold text-slate-600 hover:text-rose-600 bg-white px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer">✕ बंद करें</button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                    <div class="sm:col-span-5">
+                        <label for="custom-name-input" class="block text-xs font-extrabold text-emerald-950 mb-1">1. नया आइटम का नाम (Item Name) *</label>
+                        <input type="text" id="custom-name-input" placeholder="जैसे: Patiala Salwar (पटियाला सलवार)"
+                            class="w-full px-3.5 py-2.5 rounded-xl border-2 border-emerald-400 focus:border-emerald-700 outline-none text-sm font-bold bg-white text-slate-900">
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label for="custom-hsn-input" class="block text-xs font-extrabold text-emerald-950 mb-1">2. HSN कोड *</label>
+                        <input type="text" id="custom-hsn-input" placeholder="जैसे: 6204"
+                            class="w-full px-3.5 py-2.5 rounded-xl border-2 border-emerald-400 focus:border-emerald-700 outline-none text-sm font-mono font-bold bg-white text-slate-900">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="custom-unit-input" class="block text-xs font-extrabold text-emerald-950 mb-1">3. डिफ़ॉल्ट यूनिट</label>
+                        <select id="custom-unit-input" class="w-full px-3 py-2.5 rounded-xl border-2 border-emerald-400 focus:border-emerald-700 outline-none text-sm font-bold bg-white text-slate-900 cursor-pointer">
+                            <option value="pcs" selected>👕 पीस (Pcs)</option>
+                            <option value="box">📦 बॉक्स (Box)</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <button type="button" id="btn-save-custom-item"
+                            class="w-full bg-emerald-700 hover:bg-emerald-800 active:scale-95 text-white font-extrabold py-2.5 px-4 rounded-xl shadow text-sm transition cursor-pointer">
+                            💾 सेव करें
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================================================================= -->
+            <!-- FULL-WIDTH DROPDOWN SELECTOR WITH DOWN ARROW (▼)                  -->
+            <!-- ================================================================= -->
+            <div class="mb-5">
+                <label class="block text-xs font-extrabold text-slate-700 mb-2">आइटम चुनें (नीचे एरो ▼ दबाएं और लिस्ट को ऊपर स्क्रॉल करके चुनें):</label>
+                
+                <button type="button" id="dropdown-trigger-btn"
+                    class="w-full bg-indigo-50/60 hover:bg-indigo-100/70 border-2 border-indigo-400 rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3 text-left transition shadow-xs cursor-pointer">
+                    <div class="min-w-0 flex-1 flex flex-wrap items-center gap-2">
+                        <span id="dropdown-display-name" class="text-base sm:text-lg font-black text-indigo-950 truncate">
+                            आइटम चुनें (जैसे: Lungi, Shirt, Kachha...)
+                        </span>
+                        <span id="dropdown-display-hsn" class="hidden text-xs font-mono font-extrabold bg-indigo-700 text-amber-200 px-2.5 py-1 rounded-lg">
+                            HSN: 6211
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-1.5 bg-indigo-700 text-white px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm flex-shrink-0 shadow-xs">
+                        <span id="dropdown-arrow-label">लिस्ट खोलें</span>
+                        <svg id="dropdown-arrow-icon" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </div>
+                </button>
+
+                <!-- EXPANDED IN-FLOW FULL SCROLLABLE LIST -->
+                <div id="dropdown-list-panel" class="hidden mt-2.5 bg-white border-2 border-indigo-500 rounded-2xl shadow-xl overflow-hidden">
+                    <!-- Search Input Inside Dropdown -->
+                    <div class="p-3 bg-indigo-50/80 border-b border-indigo-200 flex items-center gap-2">
+                        <div class="relative flex-1">
+                            <input type="text" id="dropdown-search-input"
+                                placeholder="आइटम खोजें... (जैसे: Lungi, Shirt, Jeans, Kachha)"
+                                class="w-full pl-9 pr-9 py-2.5 text-sm font-bold rounded-xl border-2 border-indigo-300 bg-white focus:border-indigo-700 outline-none text-slate-900">
+                            <svg class="w-4 h-4 text-indigo-600 absolute left-3 top-3.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                            <button type="button" id="btn-clear-search" class="absolute right-2.5 top-2 text-slate-400 hover:text-slate-800 font-bold px-1.5 py-0.5 cursor-pointer">✕</button>
+                        </div>
+                        <span id="dropdown-total-badge" class="text-xs font-extrabold bg-indigo-700 text-white px-3 py-2.5 rounded-xl whitespace-nowrap">
+                            64 आइटम
+                        </span>
+                    </div>
+
+                    <!-- Scrollable Vertical List -->
+                    <div id="dropdown-items-container" class="dropdown-scroll max-h-[380px] overflow-y-auto divide-y divide-slate-100">
+                    </div>
+
+                    <!-- Footer inside dropdown -->
+                    <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 text-xs">
+                        <span class="text-slate-600 font-semibold leading-snug">ऊपर-नीचे स्क्रॉल करके किसी भी आइटम पर क्लिक करें</span>
+                        <button type="button" id="btn-close-dropdown-footer" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold px-3.5 py-2 rounded-xl cursor-pointer flex-shrink-0 text-center leading-tight">
+                            बंद करें<br>▲
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- UNIT SELECTOR BAR: पीस (Pcs) vs बॉक्स (Box) -->
+            <div class="mb-4 bg-slate-50 border border-slate-200 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs sm:text-sm font-extrabold text-slate-800">मात्रा का प्रकार चुनें:</span>
+                    <span id="unit-helper-hint" class="text-[11px] font-bold text-amber-800 bg-amber-100 px-2.5 py-1 rounded-lg">
+                        1 पीस के रेट से जुड़ेगा
+                    </span>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 w-full sm:w-auto sm:min-w-[280px]">
+                    <button type="button" id="unit-btn-pcs"
+                        class="py-2.5 px-4 rounded-xl border-2 border-amber-600 bg-amber-600 text-white font-black text-xs sm:text-sm shadow-xs transition cursor-pointer flex items-center justify-center gap-1.5">
+                        <span>👕 पीस (Pcs)</span>
+                    </button>
+                    <button type="button" id="unit-btn-box"
+                        class="py-2.5 px-4 rounded-xl border-2 border-slate-300 bg-white text-slate-700 hover:border-indigo-500 font-black text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-1.5">
+                        <span>📦 बॉक्स (Box)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- BILLING ENTRY INPUTS -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
+                <div class="sm:col-span-4">
+                    <label for="entry-name" class="block text-xs font-bold text-slate-700 mb-1">चुना गया आइटम (Item Name) *</label>
+                    <input type="text" id="entry-name" placeholder="ऊपर एरो ▼ से चुनें"
+                        class="w-full px-3.5 py-3 rounded-xl border-2 border-slate-300 focus:border-indigo-600 outline-none text-sm font-bold text-slate-900 bg-slate-50/70">
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label for="entry-hsn" class="block text-xs font-bold text-slate-700 mb-1">HSN कोड *</label>
+                    <input type="text" id="entry-hsn" placeholder="6211"
+                        class="w-full px-3.5 py-3 rounded-xl border-2 border-slate-300 focus:border-indigo-600 outline-none text-sm font-mono font-bold text-indigo-900 bg-slate-50/70">
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label for="entry-qty" id="entry-qty-label" class="block text-xs font-extrabold text-amber-900 mb-1">कुल पीस (Pieces) *</label>
+                    <input type="number" id="entry-qty" min="1" step="1" placeholder="जैसे: 20"
+                        class="w-full px-3.5 py-3 rounded-xl border-2 border-amber-400 focus:border-amber-600 outline-none text-sm font-black text-slate-900 bg-amber-50/40">
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label for="entry-rate" id="entry-rate-label" class="block text-xs font-extrabold text-emerald-900 mb-1">रेट प्रति पीस (₹ / Piece) *</label>
+                    <input type="number" id="entry-rate" min="0.01" step="0.01" placeholder="जैसे: 100"
+                        class="w-full px-3.5 py-3 rounded-xl border-2 border-emerald-400 focus:border-emerald-600 outline-none text-sm font-black text-slate-900 bg-emerald-50/40">
+                </div>
+
+                <div class="sm:col-span-2">
+                    <button type="button" id="btn-add-bill-row"
+                        class="w-full bg-indigo-700 hover:bg-indigo-800 active:scale-95 text-white font-extrabold py-3 px-4 rounded-xl shadow transition flex items-center justify-center gap-1.5 text-sm cursor-pointer">
+                        <span>➕ बिल में जोड़ें</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Live Row Preview Bar -->
+            <div class="mt-4 pt-3.5 px-3.5 py-2.5 bg-slate-50 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between text-xs text-slate-700 gap-2">
+                <div>
+                    इस लाइन का अमाउंट: <span id="live-row-total" class="font-black text-slate-900 text-sm">₹0.00</span>
+                    <span id="live-row-breakdown" class="text-slate-500 ml-1"></span>
+                </div>
+                <div class="font-bold">
+                    कुल जोड़ी गई बिल एंट्री: <span id="total-entries-badge" class="font-black text-indigo-800 text-sm">0</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- VIEW SWITCHER & ACTION BAR                                            -->
+        <!-- ===================================================================== -->
+        <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+            <!-- View Tabs -->
+            <div class="bg-slate-200/80 p-1.5 rounded-2xl inline-flex w-full sm:w-auto justify-between sm:justify-start gap-1">
+                <button type="button" id="tab-both" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-indigo-950 shadow-xs transition cursor-pointer">
+                    दोनों डिस्प्ले
+                </button>
+                <button type="button" id="tab-raw" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                    1. एंट्री (रेट सहित)
+                </button>
+                <button type="button" id="tab-summary" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                    2. समरी (बिना रेट)
+                </button>
+            </div>
+
+            <!-- Export / Print Buttons -->
+            <div class="grid grid-cols-2 sm:flex items-center gap-2.5 w-full sm:w-auto">
+                <button type="button" id="btn-copy-whatsapp" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-extrabold px-4 py-3 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+                    <span>📋 WhatsApp पर कॉपी करें</span>
+                </button>
+                <button type="button" id="btn-print" class="bg-slate-800 hover:bg-slate-900 active:scale-95 text-white text-xs sm:text-sm font-extrabold px-4 py-3 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+                    <span>🖨️ PDF / प्रिंट करें</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- DISPLAY 1: अलग-अलग बिलों की एंट्री (रेट सहित)                         -->
+        <!-- ===================================================================== -->
+        <section id="section-raw-entries" class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden no-print">
+            <div class="p-4 sm:p-5 border-b border-slate-100">
+                <span class="inline-block text-[11px] font-extrabold bg-indigo-100 text-indigo-800 px-3 py-1 rounded-lg mb-1.5">
+                    Display 1 • रेट सहित एंट्री रजिस्टर
+                </span>
+                <h2 class="text-lg sm:text-xl font-black text-slate-900 leading-snug">अलग-अलग बिलों की एंट्री (50+ बिल यहाँ जोड़ें)</h2>
+                <p class="text-xs text-slate-500 mt-0.5">यहाँ हर बिल का पीस/बॉक्स और रेट अलग-अलग दिखता है</p>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-600 text-xs font-extrabold border-b border-slate-200">
+                            <th class="py-3 px-3 sm:px-4 w-12">क्र.</th>
+                            <th class="py-3 px-3 sm:px-4">आइटम (ITEM)</th>
+                            <th class="py-3 px-3 sm:px-4">HSN</th>
+                            <th class="py-3 px-3 sm:px-4 text-right">मात्रा (पीस/बॉक्स)</th>
+                            <th class="py-3 px-3 sm:px-4 text-right">रेट (₹ / यूनिट)</th>
+                            <th class="py-3 px-3 sm:px-4 text-right">अमाउंट (₹)</th>
+                            <th class="py-3 px-3 sm:px-4 text-center w-20">सुधार</th>
+                        </tr>
+                    </thead>
+                    <tbody id="raw-entries-tbody" class="divide-y divide-slate-100 text-sm">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- DISPLAY 2: टोटल आइटम-वाइज GST बिल समरी (बिना रेट)                   -->
+        <!-- Columns in exact order:                                               -->
+        <!-- 1. क्र.सं.                                                             -->
+        <!-- 2. आइटम का नाम (ITEM)                                                  -->
+        <!-- 3. HSN कोड                                                            -->
+        <!-- 4. टोटल पीस / बॉक्स                                                    -->
+        <!-- 5. टोटल अमाउंट (₹)                                                    -->
+        <!-- 6. 2.5% GST                                                           -->
+        <!-- 7. 2.5% SGST                                                          -->
+        <!-- ===================================================================== -->
+        <section id="printable-area" class="bg-white rounded-3xl shadow-md border-2 border-indigo-200 overflow-hidden">
+            <div class="p-4 sm:p-6 bg-gradient-to-r from-indigo-50/90 via-white to-slate-50 border-b border-indigo-100 flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <span class="inline-block text-[11px] font-extrabold bg-emerald-100 text-emerald-900 px-3 py-1 rounded-lg mb-2">
+                        Display 2 • बिना रेट के फाइनल समरी
+                    </span>
+                    <h2 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-snug">टोटल आइटम-वाइज GST बिल समरी</h2>
+                    <p id="summary-date-line" class="text-xs sm:text-sm text-slate-500 font-semibold mt-1">तारीख: 13 दिसंबर 2026</p>
+                </div>
+
+                <div id="summary-gst-badge" class="bg-indigo-50 border border-indigo-200 text-indigo-900 font-extrabold text-xs sm:text-sm px-3.5 py-2 rounded-2xl">
+                    GST: 5% (2.5% GST + 2.5% SGST)
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-indigo-950 text-white text-xs sm:text-sm font-extrabold">
+                            <th class="py-3.5 px-2.5 sm:px-3.5 w-12">क्र.सं.</th>
+                            <th class="py-3.5 px-2.5 sm:px-3.5">आइटम का नाम (ITEM)</th>
+                            <th class="py-3.5 px-2.5 sm:px-3.5">HSN कोड</th>
+                            <th class="py-3.5 px-2.5 sm:px-3.5 text-right whitespace-nowrap">टोटल पीस / बॉक्स</th>
+                            <th class="py-3.5 px-2.5 sm:px-3.5 text-right whitespace-nowrap">टोटल अमाउंट (₹)</th>
+                            <th id="th-gst-col1" class="py-3.5 px-2.5 sm:px-3.5 text-right whitespace-nowrap">2.5% GST</th>
+                            <th id="th-gst-col2" class="py-3.5 px-2.5 sm:px-3.5 text-right whitespace-nowrap">2.5% SGST</th>
+                        </tr>
+                    </thead>
+                    <tbody id="consolidated-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                    </tbody>
+                    <tfoot id="consolidated-tfoot" class="hidden bg-indigo-50/90 border-t-2 border-indigo-200 font-black text-slate-900 text-xs sm:text-sm">
+                        <tr>
+                            <td colspan="3" class="py-3.5 px-2.5 sm:px-3.5 text-right text-indigo-950 whitespace-nowrap">कुल योग (TOTAL):</td>
+                            <td id="tfoot-total-qty" class="py-3.5 px-2.5 sm:px-3.5 text-right text-indigo-950 whitespace-nowrap">0 पीस</td>
+                            <td id="tfoot-total-amount" class="py-3.5 px-2.5 sm:px-3.5 text-right text-slate-950 bg-amber-100/70 whitespace-nowrap">₹0.00</td>
+                            <td id="tfoot-total-gst1" class="py-3.5 px-2.5 sm:px-3.5 text-right text-indigo-950 whitespace-nowrap">₹0.00</td>
+                            <td id="tfoot-total-gst2" class="py-3.5 px-2.5 sm:px-3.5 text-right text-emerald-900 whitespace-nowrap">₹0.00</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <!-- Bottom Summary Cards -->
+            <div class="p-4 sm:p-6 bg-slate-50/60 border-t border-slate-200 grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+                <!-- Card 1: Taxable + 2.5% GST + 2.5% SGST + Final Grand Total -->
+                <div class="bg-white rounded-2xl border-2 border-indigo-200 p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3">
+                    <div class="flex items-center justify-between gap-2 pb-1">
+                        <div>
+                            <div class="text-sm sm:text-base font-black text-slate-900">टोटल अमाउंट (Taxable)</div>
+                            <div class="text-[11px] sm:text-xs text-slate-500 font-medium">ऊपर अमाउंट कॉलम का कुल योग</div>
+                        </div>
+                        <div id="box-taxable-amount" class="text-xl sm:text-2xl font-black text-slate-900">₹0.00</div>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5 flex items-center justify-between text-xs sm:text-sm font-bold text-slate-700">
+                        <span id="label-cgst">+ 2.5% GST:</span>
+                        <span id="box-cgst-amount" class="font-extrabold text-slate-900">+ ₹0.00</span>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5 flex items-center justify-between text-xs sm:text-sm font-bold text-slate-700">
+                        <span id="label-sgst">+ 2.5% SGST:</span>
+                        <span id="box-sgst-amount" class="font-extrabold text-slate-900">+ ₹0.00</span>
+                    </div>
+
+                    <div class="bg-emerald-50 border-2 border-emerald-500 rounded-2xl px-4 py-3.5 flex items-center justify-between gap-2 mt-1">
+                        <div>
+                            <div class="text-sm sm:text-base font-black text-emerald-950">फाइनल ग्रैंड टोटल</div>
+                            <div id="label-grand-gst" class="text-xs font-extrabold text-emerald-700">5% GST सहित</div>
+                        </div>
+                        <div id="box-grand-total" class="text-2xl sm:text-3xl font-black text-emerald-900">₹0.00</div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Total Item Types & Total Pieces / Boxes -->
+                <div class="bg-white rounded-2xl border-2 border-amber-300 p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-4">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <span class="text-xs sm:text-sm font-bold text-slate-600">कुल आइटम प्रकार:</span>
+                        <span id="box-unique-items" class="text-base sm:text-lg font-black text-slate-900">0 आइटम</span>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-3 pt-1">
+                        <div>
+                            <div class="text-sm sm:text-base font-black text-slate-900">सभी आइटम मिलाकर टोटल</div>
+                            <div class="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-snug">(कुल पीस और कुल बॉक्स का अलग-अलग योग)</div>
+                        </div>
+                        <div class="bg-amber-50 border border-amber-300 rounded-2xl px-4 py-3 text-right flex-shrink-0 space-y-1">
+                            <div class="text-sm sm:text-base font-black text-slate-900">
+                                <span id="box-total-pcs" class="text-xl sm:text-2xl">0</span>
+                                <span class="text-xs font-extrabold text-amber-800 ml-1">कुल पीस</span>
+                            </div>
+                            <div class="text-sm sm:text-base font-black text-slate-900">
+                                <span id="box-total-boxes" class="text-xl sm:text-2xl">0</span>
+                                <span class="text-xs font-extrabold text-indigo-800 ml-1">कुल बॉक्स</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // =========================================================================
+        // 1. DEFAULT 64 HOSIERY & GARMENTS CATALOG (WITH HSN & DEFAULT UNIT)
+        // =========================================================================
+        const DEFAULT_CATALOG = [
+            { name: "Lungi (लुंगी)", hsn: "6211", defaultUnit: "pcs" },
+            { name: "Shirt (शर्ट)", hsn: "6205", defaultUnit: "pcs" },
+            { name: "T-Shirt (टी-शर्ट)", hsn: "6109", defaultUnit: "pcs" },
+            { name: "Jeans (जींस)", hsn: "6203", defaultUnit: "pcs" },
+            { name: "Kachha / Underwear (कच्छा / अंडरवियर)", hsn: "6107", defaultUnit: "box" },
+            { name: "Ganji / Baniyan / Vest (गंजी / बनियान)", hsn: "6109", defaultUnit: "box" },
+            { name: "Cardigan (कार्डिगन)", hsn: "6110", defaultUnit: "pcs" },
+            { name: "Sweater (स्वेटर)", hsn: "6110", defaultUnit: "pcs" },
+            { name: "Jacket (जैकेट)", hsn: "6201", defaultUnit: "pcs" },
+            { name: "Hoodie / Sweatshirt (हुडी)", hsn: "6110", defaultUnit: "pcs" },
+            { name: "Lower / Track Pant (लोअर)", hsn: "6103", defaultUnit: "pcs" },
+            { name: "Trouser / Formal Pant (पैंट)", hsn: "6203", defaultUnit: "pcs" },
+            { name: "Half Pant / Shorts (हाफ पैंट)", hsn: "6203", defaultUnit: "pcs" },
+            { name: "Boxer (बॉक्सर)", hsn: "6107", defaultUnit: "box" },
+            { name: "Briefs (ब्रीफ्स)", hsn: "6107", defaultUnit: "box" },
+            { name: "Trunk (ट्रंक)", hsn: "6107", defaultUnit: "box" },
+            { name: "Bra (ब्रा)", hsn: "6212", defaultUnit: "box" },
+            { name: "Panty (पैंटी)", hsn: "6108", defaultUnit: "box" },
+            { name: "Camisole / Slip (समीज / स्लिप)", hsn: "6108", defaultUnit: "box" },
+            { name: "Leggings (लेगिंग्स)", hsn: "6104", defaultUnit: "pcs" },
+            { name: "Jeggings (जेगिंग्स)", hsn: "6104", defaultUnit: "pcs" },
+            { name: "Kurti (कुर्ती)", hsn: "6204", defaultUnit: "pcs" },
+            { name: "Ladies Suit / Salwar Suit (लेडीज सूट)", hsn: "6204", defaultUnit: "pcs" },
+            { name: "Plazo / Palazzo (प्लाजो)", hsn: "6204", defaultUnit: "pcs" },
+            { name: "Dupatta / Chunni (दुपट्टा)", hsn: "6214", defaultUnit: "pcs" },
+            { name: "Stole / Scarf (स्टोल / स्कार्फ)", hsn: "6214", defaultUnit: "pcs" },
+            { name: "Saree (साड़ी)", hsn: "5407", defaultUnit: "pcs" },
+            { name: "Blouse / Blouse Piece (ब्लाउज)", hsn: "6206", defaultUnit: "pcs" },
+            { name: "Petticoat (पेटीकोट)", hsn: "6208", defaultUnit: "pcs" },
+            { name: "Nighty / Maxi (नाइटी / मैक्सी)", hsn: "6208", defaultUnit: "pcs" },
+            { name: "Night Suit (नाइट सूट)", hsn: "6107", defaultUnit: "pcs" },
+            { name: "Kids T-Shirt (बच्चों की टी-शर्ट)", hsn: "6109", defaultUnit: "pcs" },
+            { name: "Kids Shirt (बच्चों की शर्ट)", hsn: "6205", defaultUnit: "pcs" },
+            { name: "Kids Jeans / Pant (बच्चों की जींस)", hsn: "6203", defaultUnit: "pcs" },
+            { name: "Baba Suit (बाबा सूट)", hsn: "6111", defaultUnit: "pcs" },
+            { name: "Frock (फ्रॉक)", hsn: "6204", defaultUnit: "pcs" },
+            { name: "Kids Sweater (बच्चों का स्वेटर)", hsn: "6110", defaultUnit: "pcs" },
+            { name: "Kids Thermal Set (बच्चों का थर्मल)", hsn: "6107", defaultUnit: "box" },
+            { name: "Gents Thermal / Innerwear (थर्मल इनरवियर)", hsn: "6107", defaultUnit: "box" },
+            { name: "Ladies Thermal (लेडीज थर्मल)", hsn: "6108", defaultUnit: "box" },
+            { name: "Socks / Moja (मोज़ा)", hsn: "6115", defaultUnit: "box" },
+            { name: "Handkerchief / Rumal (रुमाल)", hsn: "6213", defaultUnit: "box" },
+            { name: "Towel / Gamcha (तौलिया / गमछा)", hsn: "6302", defaultUnit: "pcs" },
+            { name: "Bath Towel (बड़ा तौलिया)", hsn: "6302", defaultUnit: "pcs" },
+            { name: "Hand Towel (हैंड टॉवेल)", hsn: "6302", defaultUnit: "pcs" },
+            { name: "Cap / Topi (टोपी)", hsn: "6505", defaultUnit: "pcs" },
+            { name: "Woolen Cap / Monkey Cap (ऊनी टोपी)", hsn: "6505", defaultUnit: "pcs" },
+            { name: "Gloves (दस्ताने)", hsn: "6116", defaultUnit: "box" },
+            { name: "Muffler (मफलर)", hsn: "6117", defaultUnit: "pcs" },
+            { name: "Shawl / Lohi (शॉल / लोई)", hsn: "6214", defaultUnit: "pcs" },
+            { name: "Kurta (कुर्ता)", hsn: "6205", defaultUnit: "pcs" },
+            { name: "Pyjama (पायजामा)", hsn: "6203", defaultUnit: "pcs" },
+            { name: "Kurta Pyjama Set (कुर्ता पायजामा सेट)", hsn: "6203", defaultUnit: "pcs" },
+            { name: "Dhoti (धोती)", hsn: "5208", defaultUnit: "pcs" },
+            { name: "School Uniform Shirt (स्कूल शर्ट)", hsn: "6205", defaultUnit: "pcs" },
+            { name: "School Uniform Pant (स्कूल पैंट)", hsn: "6203", defaultUnit: "pcs" },
+            { name: "School Sweater (स्कूल स्वेटर)", hsn: "6110", defaultUnit: "pcs" },
+            { name: "Track Suit (ट्रैक सूट)", hsn: "6112", defaultUnit: "pcs" },
+            { name: "Raincoat (रेनकोट)", hsn: "6201", defaultUnit: "pcs" },
+            { name: "Belt (बेल्ट)", hsn: "4203", defaultUnit: "pcs" },
+            { name: "Tie (टाई)", hsn: "6215", defaultUnit: "pcs" },
+            { name: "Bedsheet (बेडशीट / चादर)", hsn: "6304", defaultUnit: "pcs" },
+            { name: "Pillow Cover (तकिया कवर)", hsn: "6304", defaultUnit: "box" },
+            { name: "Blanket / Kambal (कंबल)", hsn: "6301", defaultUnit: "pcs" }
+        ];
+
+        // =========================================================================
+        // 2. STATE & LOCALSTORAGE
+        // =========================================================================
+        const STORAGE_KEY_ENTRIES = 'sk_hosiery_entries_v2';
+        const STORAGE_KEY_CUSTOM_ITEMS = 'sk_hosiery_custom_items_v2';
+        const STORAGE_KEY_GST = 'sk_hosiery_gst_slab_v2';
+
+        let entries = [];
+        let customCatalog = [];
+        let gstRate = 5;
+        let currentUnit = 'pcs';
+        let editUnit = 'pcs';
+        let activeTab = 'both';
+        let isDropdownOpen = false;
+
+        function loadState() {
+            try {
+                const savedEntries = localStorage.getItem(STORAGE_KEY_ENTRIES);
+                if (savedEntries) entries = JSON.parse(savedEntries);
+                const savedCustom = localStorage.getItem(STORAGE_KEY_CUSTOM_ITEMS);
+                if (savedCustom) customCatalog = JSON.parse(savedCustom);
+                const savedGst = localStorage.getItem(STORAGE_KEY_GST);
+                if (savedGst !== null) gstRate = parseFloat(savedGst);
+            } catch (e) {}
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY_ENTRIES, JSON.stringify(entries));
+                localStorage.setItem(STORAGE_KEY_CUSTOM_ITEMS, JSON.stringify(customCatalog));
+                localStorage.setItem(STORAGE_KEY_GST, String(gstRate));
+            } catch (e) {}
+        }
+
+        function getFullCatalog() {
+            return [...customCatalog, ...DEFAULT_CATALOG];
+        }
+
+        // =========================================================================
+        // 3. HELPERS & FORMATTING
+        // =========================================================================
+        function formatINR(num) {
+            return '₹' + Number(num || 0).toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function formatInt(num) {
+            return Number(num || 0).toLocaleString('en-IN');
+        }
+
+        function showToast(msg, icon = '✅') {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-msg').textContent = msg;
+            document.getElementById('toast-icon').textContent = icon;
+            box.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 2600);
+        }
+
+        function setTodayHindiDate() {
+            const months = [
+                "जनवरी", "फरवरी", "मार्च", "अप्रैल", "मई", "जून",
+                "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"
+            ];
+            const d = new Date();
+            document.getElementById('summary-date-line').textContent = `तारीख: ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+        }
+
+        // =========================================================================
+        // 4. UNIT SELECTOR (पीस vs बॉक्स)
+        // =========================================================================
+        function setUnit(unit) {
+            currentUnit = unit;
+            const btnPcs = document.getElementById('unit-btn-pcs');
+            const btnBox = document.getElementById('unit-btn-box');
+            const hint = document.getElementById('unit-helper-hint');
+            const qtyLabel = document.getElementById('entry-qty-label');
+            const rateLabel = document.getElementById('entry-rate-label');
+            const qtyInput = document.getElementById('entry-qty');
+            const rateInput = document.getElementById('entry-rate');
+
+            if (unit === 'pcs') {
+                btnPcs.className = "py-2.5 px-4 rounded-xl border-2 border-amber-600 bg-amber-600 text-white font-black text-xs sm:text-sm shadow-xs transition cursor-pointer flex items-center justify-center gap-1.5";
+                btnBox.className = "py-2.5 px-4 rounded-xl border-2 border-slate-300 bg-white text-slate-700 hover:border-indigo-500 font-black text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-1.5";
+                hint.className = "text-[11px] font-bold text-amber-800 bg-amber-100 px-2.5 py-1 rounded-lg";
+                hint.textContent = "1 पीस के रेट से जुड़ेगा";
+                qtyLabel.textContent = "कुल पीस (Pieces) *";
+                qtyLabel.className = "block text-xs font-extrabold text-amber-900 mb-1";
+                rateLabel.textContent = "रेट प्रति पीस (₹ / Piece) *";
+                qtyInput.placeholder = "जैसे: 20";
+                rateInput.placeholder = "जैसे: 100";
+            } else {
+                btnBox.className = "py-2.5 px-4 rounded-xl border-2 border-indigo-700 bg-indigo-700 text-white font-black text-xs sm:text-sm shadow-xs transition cursor-pointer flex items-center justify-center gap-1.5";
+                btnPcs.className = "py-2.5 px-4 rounded-xl border-2 border-slate-300 bg-white text-slate-700 hover:border-amber-500 font-black text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-1.5";
+                hint.className = "text-[11px] font-bold text-indigo-900 bg-indigo-100 px-2.5 py-1 rounded-lg";
+                hint.textContent = "1 बॉक्स के रेट से जुड़ेगा";
+                qtyLabel.textContent = "कुल बॉक्स (Boxes) *";
+                qtyLabel.className = "block text-xs font-extrabold text-indigo-900 mb-1";
+                rateLabel.textContent = "रेट प्रति बॉक्स (₹ / Box) *";
+                qtyInput.placeholder = "जैसे: 20";
+                rateInput.placeholder = "जैसे: 450";
+            }
+            updateLiveRowPreview();
+        }
+
+        function setEditUnit(unit) {
+            editUnit = unit;
+            const btnPcs = document.getElementById('edit-unit-pcs');
+            const btnBox = document.getElementById('edit-unit-box');
+            const qtyLabel = document.getElementById('edit-qty-label');
+            const rateLabel = document.getElementById('edit-rate-label');
+
+            if (unit === 'pcs') {
+                btnPcs.className = "py-2.5 rounded-xl border-2 border-amber-600 bg-amber-600 text-white font-extrabold text-xs transition cursor-pointer";
+                btnBox.className = "py-2.5 rounded-xl border-2 border-slate-300 bg-white text-slate-700 font-extrabold text-xs transition cursor-pointer";
+                qtyLabel.textContent = "कुल पीस";
+                rateLabel.textContent = "रेट (₹ / पीस)";
+            } else {
+                btnBox.className = "py-2.5 rounded-xl border-2 border-indigo-700 bg-indigo-700 text-white font-extrabold text-xs transition cursor-pointer";
+                btnPcs.className = "py-2.5 rounded-xl border-2 border-slate-300 bg-white text-slate-700 font-extrabold text-xs transition cursor-pointer";
+                qtyLabel.textContent = "कुल बॉक्स";
+                rateLabel.textContent = "रेट (₹ / बॉक्स)";
+            }
+        }
+
+        // =========================================================================
+        // 5. DROPDOWN CATALOG LIST
+        // =========================================================================
+        function toggleDropdown(forceState) {
+            isDropdownOpen = typeof forceState === 'boolean' ? forceState : !isDropdownOpen;
+            const panel = document.getElementById('dropdown-list-panel');
+            const arrowIcon = document.getElementById('dropdown-arrow-icon');
+            const arrowLabel = document.getElementById('dropdown-arrow-label');
+
+            if (isDropdownOpen) {
+                panel.classList.remove('hidden');
+                arrowIcon.classList.add('rotate-180');
+                arrowLabel.textContent = 'बंद करें';
+                renderDropdownList(document.getElementById('dropdown-search-input').value);
+            } else {
+                panel.classList.add('hidden');
+                arrowIcon.classList.remove('rotate-180');
+                arrowLabel.textContent = 'लिस्ट खोलें';
+            }
+        }
+
+        function renderDropdownList(query = '') {
+            const container = document.getElementById('dropdown-items-container');
+            const totalBadge = document.getElementById('dropdown-total-badge');
+            const fullList = getFullCatalog();
+            const q = query.trim().toLowerCase();
+
+            const filtered = q
+                ? fullList.filter(item =>
+                    item.name.toLowerCase().includes(q) ||
+                    item.hsn.toLowerCase().includes(q)
+                )
+                : fullList;
+
+            totalBadge.textContent = `${filtered.length} आइटम`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="p-6 text-center text-sm text-slate-500 font-bold">
+                        कोई आइटम नहीं मिला। ऊपर <span class="text-emerald-700">"+ आइटम ऐड"</span> दबाकर नया आइटम जोड़ें।
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map((item, idx) => {
+                const isBox = item.defaultUnit === 'box';
+                const unitBadge = isBox
+                    ? `<span class="inline-flex items-center gap-1 text-[11px] font-extrabold bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-md mt-1">📦 बॉक्स</span>`
+                    : `<span class="inline-flex items-center gap-1 text-[11px] font-extrabold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-md mt-1">👕 पीस</span>`;
+
+                return `
+                    <button type="button"
+                        data-name="${item.name.replace(/"/g, '&quot;')}"
+                        data-hsn="${item.hsn.replace(/"/g, '&quot;')}"
+                        data-unit="${item.defaultUnit || 'pcs'}"
+                        class="catalog-item-btn w-full px-3.5 py-3 hover:bg-indigo-50/80 active:bg-indigo-100 flex items-center justify-between gap-3 text-left transition cursor-pointer">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 font-extrabold text-xs flex items-center justify-center flex-shrink-0">
+                                ${idx + 1}
+                            </span>
+                            <div class="min-w-0">
+                                <div class="text-sm sm:text-base font-extrabold text-slate-900 truncate">${item.name}</div>
+                                <div>${unitBadge}</div>
+                            </div>
+                        </div>
+                        <span class="text-xs font-mono font-extrabold bg-indigo-50 border border-indigo-200 text-indigo-800 px-2.5 py-1.5 rounded-xl flex-shrink-0">
+                            HSN: ${item.hsn}
+                        </span>
+                    </button>
+                `;
+            }).join('');
+
+            container.querySelectorAll('.catalog-item-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const name = btn.getAttribute('data-name');
+                    const hsn = btn.getAttribute('data-hsn');
+                    const unit = btn.getAttribute('data-unit') || 'pcs';
+
+                    document.getElementById('entry-name').value = name;
+                    document.getElementById('entry-hsn').value = hsn;
+                    document.getElementById('dropdown-display-name').textContent = name;
+                    const hsnPill = document.getElementById('dropdown-display-hsn');
+                    hsnPill.textContent = `HSN: ${hsn}`;
+                    hsnPill.classList.remove('hidden');
+
+                    setUnit(unit);
+                    toggleDropdown(false);
+                    document.getElementById('entry-qty').focus();
+                });
+            });
+        }
+
+        // =========================================================================
+        // 6. BILLING CALCULATIONS & RENDERING
+        // =========================================================================
+        function updateLiveRowPreview() {
+            const qty = parseFloat(document.getElementById('entry-qty').value) || 0;
+            const rate = parseFloat(document.getElementById('entry-rate').value) || 0;
+            const total = qty * rate;
+            document.getElementById('live-row-total').textContent = formatINR(total);
+            const breakdownEl = document.getElementById('live-row-breakdown');
+            if (qty > 0 && rate > 0) {
+                const unitTxt = currentUnit === 'box' ? 'बॉक्स' : 'पीस';
+                breakdownEl.textContent = `(${formatInt(qty)} ${unitTxt} × ₹${rate})`;
+            } else {
+                breakdownEl.textContent = '';
+            }
+        }
+
+        function updateGstLabels() {
+            const half = (gstRate / 2).toFixed(gstRate % 2 === 0 ? 0 : 1);
+            const headerSub = document.getElementById('header-subtitle');
+            const summaryBadge = document.getElementById('summary-gst-badge');
+            const thCol1 = document.getElementById('th-gst-col1');
+            const thCol2 = document.getElementById('th-gst-col2');
+            const labelCgst = document.getElementById('label-cgst');
+            const labelSgst = document.getElementById('label-sgst');
+            const labelGrand = document.getElementById('label-grand-gst');
+
+            if (gstRate === 0) {
+                headerSub.textContent = `50+ बिल ऑटो-मर्ज • पीस व बॉक्स सिस्टम • 0% Tax Free`;
+                summaryBadge.textContent = `GST: 0% (Tax Free)`;
+                thCol1.textContent = `0% GST`;
+                thCol2.textContent = `0% SGST`;
+                labelCgst.textContent = `+ 0% GST:`;
+                labelSgst.textContent = `+ 0% SGST:`;
+                labelGrand.textContent = `Tax Free (0% GST)`;
+            } else {
+                headerSub.textContent = `50+ बिल ऑटो-मर्ज • पीस व बॉक्स सिस्टम • ${half}% GST + ${half}% SGST`;
+                summaryBadge.textContent = `GST: ${gstRate}% (${half}% GST + ${half}% SGST)`;
+                thCol1.textContent = `${half}% GST`;
+                thCol2.textContent = `${half}% SGST`;
+                labelCgst.textContent = `+ ${half}% GST:`;
+                labelSgst.textContent = `+ ${half}% SGST:`;
+                labelGrand.textContent = `${gstRate}% GST सहित`;
+            }
+        }
+
+        function renderAll() {
+            updateGstLabels();
+            document.getElementById('total-entries-badge').textContent = entries.length;
+
+            // 1. Render Display 1 (Raw Entries)
+            const rawTbody = document.getElementById('raw-entries-tbody');
+            if (entries.length === 0) {
+                rawTbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="py-8 px-4 text-center text-sm text-slate-400 font-bold">
+                            अभी कोई बिल एंट्री नहीं जोड़ी गई है। ऊपर आइटम चुनकर "➕ बिल में जोड़ें" दबाएं।
+                        </td>
+                    </tr>
+                `;
+            } else {
+                rawTbody.innerHTML = entries.map((item, index) => {
+                    const amount = item.qty * item.rate;
+                    const isBox = item.unit === 'box';
+                    const qtyCell = isBox
+                        ? `<span class="inline-block bg-indigo-50 border border-indigo-200 text-indigo-900 font-extrabold px-2.5 py-1 rounded-lg text-xs sm:text-sm">${formatInt(item.qty)} बॉक्स</span>`
+                        : `<span class="font-extrabold text-slate-900">${formatInt(item.qty)} पीस</span>`;
+                    const rateUnit = isBox ? 'बॉक्स' : 'पीस';
+
+                    return `
+                        <tr class="hover:bg-slate-50/80 transition">
+                            <td class="py-3.5 px-3 sm:px-4 font-bold text-slate-500">${index + 1}</td>
+                            <td class="py-3.5 px-3 sm:px-4 font-extrabold text-slate-900 leading-snug">${item.name}</td>
+                            <td class="py-3.5 px-3 sm:px-4 font-mono font-bold text-slate-600">${item.hsn}</td>
+                            <td class="py-3.5 px-3 sm:px-4 text-right whitespace-nowrap">${qtyCell}</td>
+                            <td class="py-3.5 px-3 sm:px-4 text-right font-extrabold text-indigo-700 whitespace-nowrap">${formatINR(item.rate)} / ${rateUnit}</td>
+                            <td class="py-3.5 px-3 sm:px-4 text-right font-black text-slate-900 whitespace-nowrap">${formatINR(amount)}</td>
+                            <td class="py-3.5 px-3 sm:px-4 text-center whitespace-nowrap">
+                                <div class="inline-flex items-center gap-1">
+                                    <button type="button" data-id="${item.id}" class="btn-edit-row p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs cursor-pointer" title="सुधारें">✏️</button>
+                                    <button type="button" data-id="${item.id}" class="btn-del-row p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs cursor-pointer" title="हटाएं">🗑️</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                rawTbody.querySelectorAll('.btn-edit-row').forEach(btn => {
+                    btn.addEventListener('click', () => openEditModal(btn.getAttribute('data-id')));
+                });
+                rawTbody.querySelectorAll('.btn-del-row').forEach(btn => {
+                    btn.addEventListener('click', () => deleteEntry(btn.getAttribute('data-id')));
+                });
+            }
+
+            // 2. Consolidate Items for Display 2
+            // Exact columns: 1. क्र.सं. | 2. आइटम का नाम (ITEM) | 3. HSN कोड | 4. टोटल पीस / बॉक्स | 5. टोटल अमाउंट (₹) | 6. 2.5% GST | 7. 2.5% SGST
+            const map = new Map();
+            let grandPcs = 0;
+            let grandBoxes = 0;
+            let grandTaxable = 0;
+            let grandGst1 = 0;
+            let grandGst2 = 0;
+            const halfTaxRate = gstRate / 2;
+
+            entries.forEach(entry => {
+                const amt = entry.qty * entry.rate;
+                grandTaxable += amt;
+                if (entry.unit === 'box') {
+                    grandBoxes += entry.qty;
+                } else {
+                    grandPcs += entry.qty;
+                }
+
+                const key = `${entry.name.trim().toLowerCase()}|${entry.hsn.trim()}`;
+                if (!map.has(key)) {
+                    map.set(key, {
+                        name: entry.name.trim(),
+                        hsn: entry.hsn.trim(),
+                        totalPcs: 0,
+                        totalBoxes: 0,
+                        totalAmount: 0
+                    });
+                }
+                const group = map.get(key);
+                if (entry.unit === 'box') {
+                    group.totalBoxes += entry.qty;
+                } else {
+                    group.totalPcs += entry.qty;
+                }
+                group.totalAmount += amt;
+            });
+
+            const consolidatedList = Array.from(map.values());
+            const consTbody = document.getElementById('consolidated-tbody');
+            const consTfoot = document.getElementById('consolidated-tfoot');
+
+            if (consolidatedList.length === 0) {
+                consTbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="py-10 px-4 text-center text-sm text-slate-400 font-bold">
+                            कंसोलिडेटेड समरी देखने के लिए ऊपर से बिल जोड़ें।
+                        </td>
+                    </tr>
+                `;
+                consTfoot.classList.add('hidden');
+            } else {
+                consTbody.innerHTML = consolidatedList.map((row, idx) => {
+                    const rowGst1 = (row.totalAmount * halfTaxRate) / 100;
+                    const rowGst2 = (row.totalAmount * halfTaxRate) / 100;
+                    grandGst1 += rowGst1;
+                    grandGst2 += rowGst2;
+
+                    const qtyBadges = [];
+                    if (row.totalPcs > 0) {
+                        qtyBadges.push(`<span class="font-black text-amber-900">${formatInt(row.totalPcs)} पीस</span>`);
+                    }
+                    if (row.totalBoxes > 0) {
+                        qtyBadges.push(`<span class="inline-block bg-indigo-50 border border-indigo-200 text-indigo-900 font-black px-2.5 py-0.5 rounded-xl text-xs">${formatInt(row.totalBoxes)} बॉक्स</span>`);
+                    }
+                    const qtyCellHtml = qtyBadges.length > 0 ? qtyBadges.join(' + ') : '<span class="text-slate-400">0 पीस</span>';
+
+                    return `
+                        <tr class="hover:bg-indigo-50/40 transition">
+                            <td class="py-3.5 px-2.5 sm:px-3.5 font-bold text-slate-500">${idx + 1}</td>
+                            <td class="py-3.5 px-2.5 sm:px-3.5 font-black text-slate-900 leading-snug">${row.name}</td>
+                            <td class="py-3.5 px-2.5 sm:px-3.5 font-mono font-bold text-slate-600">${row.hsn}</td>
+                            <td class="py-3.5 px-2.5 sm:px-3.5 text-right whitespace-nowrap">${qtyCellHtml}</td>
+                            <td class="py-3.5 px-2.5 sm:px-3.5 text-right font-black text-slate-900 whitespace-nowrap">${formatINR(row.totalAmount)}</td>
+                            <td class="py-3.5 px-2.5 sm:px-3.5 text-right font-bold text-indigo-800 whitespace-nowrap">${formatINR(rowGst1)}</td>
+                            <td class="py-3.5 px-2.5 sm:px-3.5 text-right font-bold text-emerald-800 whitespace-nowrap">${formatINR(rowGst2)}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                // Footer Total Row ('कुल योग (TOTAL):')
+                const totalQtyParts = [];
+                if (grandPcs > 0) totalQtyParts.push(`${formatInt(grandPcs)} पीस`);
+                if (grandBoxes > 0) totalQtyParts.push(`${formatInt(grandBoxes)} बॉक्स`);
+                document.getElementById('tfoot-total-qty').textContent = totalQtyParts.length ? totalQtyParts.join(' + ') : '0 पीस';
+                document.getElementById('tfoot-total-amount').textContent = formatINR(grandTaxable);
+                document.getElementById('tfoot-total-gst1').textContent = formatINR(grandGst1);
+                document.getElementById('tfoot-total-gst2').textContent = formatINR(grandGst2);
+                consTfoot.classList.remove('hidden');
+            }
+
+            // 3. Bottom Summary Cards
+            const cgstAmt = (grandTaxable * halfTaxRate) / 100;
+            const sgstAmt = (grandTaxable * halfTaxRate) / 100;
+            const finalGrandTotal = grandTaxable + cgstAmt + sgstAmt;
+
+            document.getElementById('box-taxable-amount').textContent = formatINR(grandTaxable);
+            document.getElementById('box-cgst-amount').textContent = `+ ${formatINR(cgstAmt)}`;
+            document.getElementById('box-sgst-amount').textContent = `+ ${formatINR(sgstAmt)}`;
+            document.getElementById('box-grand-total').textContent = formatINR(finalGrandTotal);
+
+            document.getElementById('box-unique-items').textContent = `${consolidatedList.length} आइटम`;
+            document.getElementById('box-total-pcs').textContent = formatInt(grandPcs);
+            document.getElementById('box-total-boxes').textContent = formatInt(grandBoxes);
+        }
+
+        // =========================================================================
+        // 7. CRUD ACTIONS
+        // =========================================================================
+        function addBillEntry() {
+            const name = document.getElementById('entry-name').value.trim();
+            const hsn = document.getElementById('entry-hsn').value.trim();
+            const qty = parseFloat(document.getElementById('entry-qty').value);
+            const rate = parseFloat(document.getElementById('entry-rate').value);
+
+            if (!name) {
+                showToast('कृपया पहले आइटम का नाम चुनें या लिखें', '⚠️');
+                document.getElementById('entry-name').focus();
+                return;
+            }
+            if (!hsn) {
+                showToast('कृपया HSN कोड दर्ज करें', '⚠️');
+                document.getElementById('entry-hsn').focus();
+                return;
+            }
+            if (!qty || qty <= 0) {
+                showToast('कृपया सही मात्रा (पीस या बॉक्स) डालें', '⚠️');
+                document.getElementById('entry-qty').focus();
+                return;
+            }
+            if (!rate || rate <= 0) {
+                showToast('कृपया सही रेट (₹) डालें', '⚠️');
+                document.getElementById('entry-rate').focus();
+                return;
+            }
+
+            entries.push({
+                id: 'ent_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                name,
+                hsn,
+                unit: currentUnit,
+                qty,
+                rate
+            });
+
+            saveState();
+            renderAll();
+
+            // Clear qty and rate for fast next entry
+            document.getElementById('entry-qty').value = '';
+            document.getElementById('entry-rate').value = '';
+            updateLiveRowPreview();
+            showToast(`${name} बिल में जुड़ गया!`, '✅');
+        }
+
+        function deleteEntry(id) {
+            entries = entries.filter(e => e.id !== id);
+            saveState();
+            renderAll();
+            showToast('एंट्री हटा दी गई', '🗑️');
+        }
+
+        function openEditModal(id) {
+            const entry = entries.find(e => e.id === id);
+            if (!entry) return;
+            document.getElementById('edit-id').value = entry.id;
+            document.getElementById('edit-name').value = entry.name;
+            document.getElementById('edit-hsn').value = entry.hsn;
+            document.getElementById('edit-qty').value = entry.qty;
+            document.getElementById('edit-rate').value = entry.rate;
+            setEditUnit(entry.unit || 'pcs');
+
+            const modal = document.getElementById('edit-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('edit-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveEditEntry() {
+            const id = document.getElementById('edit-id').value;
+            const name = document.getElementById('edit-name').value.trim();
+            const hsn = document.getElementById('edit-hsn').value.trim();
+            const qty = parseFloat(document.getElementById('edit-qty').value);
+            const rate = parseFloat(document.getElementById('edit-rate').value);
+
+            if (!name || !hsn || !qty || qty <= 0 || !rate || rate <= 0) {
+                showToast('सभी जानकारी सही-सही भरें', '⚠️');
+                return;
+            }
+
+            const idx = entries.findIndex(e => e.id === id);
+            if (idx !== -1) {
+                entries[idx] = { ...entries[idx], name, hsn, unit: editUnit, qty, rate };
+                saveState();
+                renderAll();
+                closeEditModal();
+                showToast('सुधार सेव हो गया!', '✅');
+            }
+        }
+
+        // =========================================================================
+        // 8. WHATSAPP COPY & VIEW TABS
+        // =========================================================================
+        function copySummaryForWhatsApp() {
+            if (entries.length === 0) {
+                showToast('कॉपी करने के लिए पहले बिल जोड़ें', '⚠️');
+                return;
+            }
+
+            const map = new Map();
+            let grandPcs = 0;
+            let grandBoxes = 0;
+            let grandTaxable = 0;
+            const halfRate = gstRate / 2;
+
+            entries.forEach(entry => {
+                const amt = entry.qty * entry.rate;
+                grandTaxable += amt;
+                if (entry.unit === 'box') grandBoxes += entry.qty;
+                else grandPcs += entry.qty;
+
+                const key = `${entry.name.trim().toLowerCase()}|${entry.hsn.trim()}`;
+                if (!map.has(key)) {
+                    map.set(key, { name: entry.name.trim(), hsn: entry.hsn.trim(), totalPcs: 0, totalBoxes: 0, totalAmount: 0 });
+                }
+                const g = map.get(key);
+                if (entry.unit === 'box') g.totalBoxes += entry.qty;
+                else g.totalPcs += entry.qty;
+                g.totalAmount += amt;
+            });
+
+            const cgst = (grandTaxable * halfRate) / 100;
+            const sgst = (grandTaxable * halfRate) / 100;
+            const grandTotal = grandTaxable + cgst + sgst;
+            const dateLine = document.getElementById('summary-date-line').textContent;
+
+            let lines = [
+                `*S K HOSIERY • GST बिल समरी*`,
+                `${dateLine}`,
+                `--------------------------------`
+            ];
+
+            let i = 1;
+            map.forEach(row => {
+                const rowGst1 = (row.totalAmount * halfRate) / 100;
+                const rowGst2 = (row.totalAmount * halfRate) / 100;
+                const qtyParts = [];
+                if (row.totalPcs > 0) qtyParts.push(`${formatInt(row.totalPcs)} पीस`);
+                if (row.totalBoxes > 0) qtyParts.push(`${formatInt(row.totalBoxes)} बॉक्स`);
+                lines.push(`${i}. *${row.name}* (HSN: ${row.hsn}) — ${qtyParts.join(' + ')} | अमाउंट: ${formatINR(row.totalAmount)} | ${halfRate}% GST: ${formatINR(rowGst1)} | ${halfRate}% SGST: ${formatINR(rowGst2)}`);
+                i++;
+            });
+
+            lines.push(`--------------------------------`);
+            lines.push(`कुल पीस: ${formatInt(grandPcs)} | कुल बॉक्स: ${formatInt(grandBoxes)}`);
+            lines.push(`टोटल अमाउंट (Taxable): ${formatINR(grandTaxable)}`);
+            if (gstRate > 0) {
+                lines.push(`+ ${halfRate}% GST: ${formatINR(cgst)}`);
+                lines.push(`+ ${halfRate}% SGST: ${formatINR(sgst)}`);
+            }
+            lines.push(`*फाइनल ग्रैंड टोटल: ${formatINR(grandTotal)}*`);
+
+            const text = lines.join('\n');
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast('WhatsApp के लिए बिल कॉपी हो गया!', '📋');
+                }).catch(() => fallbackCopy(text));
+            } else {
+                fallbackCopy(text);
+            }
+        }
+
+        function fallbackCopy(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('WhatsApp के लिए बिल कॉपी हो गया!', '📋');
+        }
+
+        function switchDisplayTab(tab) {
+            activeTab = tab;
+            const tabBoth = document.getElementById('tab-both');
+            const tabRaw = document.getElementById('tab-raw');
+            const tabSummary = document.getElementById('tab-summary');
+            const secRaw = document.getElementById('section-raw-entries');
+            const secSum = document.getElementById('printable-area');
+
+            const activeCls = "flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-indigo-950 shadow-xs transition cursor-pointer";
+            const inactiveCls = "flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer";
+
+            tabBoth.className = tab === 'both' ? activeCls : inactiveCls;
+            tabRaw.className = tab === 'raw' ? activeCls : inactiveCls;
+            tabSummary.className = tab === 'summary' ? activeCls : inactiveCls;
+
+            if (tab === 'both') {
+                secRaw.classList.remove('hidden');
+                secSum.classList.remove('hidden');
+            } else if (tab === 'raw') {
+                secRaw.classList.remove('hidden');
+                secSum.classList.add('hidden');
+            } else {
+                secRaw.classList.add('hidden');
+                secSum.classList.remove('hidden');
+            }
+        }
+
+        // =========================================================================
+        // 9. EVENT LISTENERS & INIT
+        // =========================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            setTodayHindiDate();
+
+            const gstSelect = document.getElementById('gst-slab');
+            gstSelect.value = String(gstRate);
+            gstSelect.addEventListener('change', () => {
+                gstRate = parseFloat(gstSelect.value) || 0;
+                saveState();
+                renderAll();
+            });
+
+            // Add Custom Item Toggle
+            const addItemBox = document.getElementById('add-item-box');
+            document.getElementById('btn-toggle-add-item').addEventListener('click', () => {
+                addItemBox.classList.toggle('hidden');
+                if (!addItemBox.classList.contains('hidden')) {
+                    document.getElementById('custom-name-input').focus();
+                }
+            });
+            document.getElementById('btn-close-add-item').addEventListener('click', () => {
+                addItemBox.classList.add('hidden');
+            });
+
+            // Save Custom Item
+            document.getElementById('btn-save-custom-item').addEventListener('click', () => {
+                const name = document.getElementById('custom-name-input').value.trim();
+                const hsn = document.getElementById('custom-hsn-input').value.trim();
+                const defaultUnit = document.getElementById('custom-unit-input').value || 'pcs';
+
+                if (!name || !hsn) {
+                    showToast('कृपया आइटम का नाम और HSN कोड दोनों भरें', '⚠️');
+                    return;
+                }
+
+                customCatalog.unshift({ name, hsn, defaultUnit });
+                saveState();
+
+                // Auto-select the newly added item
+                document.getElementById('entry-name').value = name;
+                document.getElementById('entry-hsn').value = hsn;
+                document.getElementById('dropdown-display-name').textContent = name;
+                const hsnPill = document.getElementById('dropdown-display-hsn');
+                hsnPill.textContent = `HSN: ${hsn}`;
+                hsnPill.classList.remove('hidden');
+                setUnit(defaultUnit);
+
+                document.getElementById('custom-name-input').value = '';
+                document.getElementById('custom-hsn-input').value = '';
+                addItemBox.classList.add('hidden');
+                renderDropdownList();
+                showToast(`"${name}" लिस्ट में सेव हो गया!`, '💾');
+            });
+
+            // Dropdown Triggers
+            document.getElementById('dropdown-trigger-btn').addEventListener('click', () => toggleDropdown());
+            document.getElementById('btn-close-dropdown-footer').addEventListener('click', () => toggleDropdown(false));
+
+            const searchInput = document.getElementById('dropdown-search-input');
+            searchInput.addEventListener('input', () => renderDropdownList(searchInput.value));
+            document.getElementById('btn-clear-search').addEventListener('click', () => {
+                searchInput.value = '';
+                renderDropdownList('');
+                searchInput.focus();
+            });
+
+            // Unit Buttons
+            document.getElementById('unit-btn-pcs').addEventListener('click', () => setUnit('pcs'));
+            document.getElementById('unit-btn-box').addEventListener('click', () => setUnit('box'));
+
+            // Live row amount preview
+            document.getElementById('entry-qty').addEventListener('input', updateLiveRowPreview);
+            document.getElementById('entry-rate').addEventListener('input', updateLiveRowPreview);
+
+            // Add entry button & Enter key
+            document.getElementById('btn-add-bill-row').addEventListener('click', addBillEntry);
+            ['entry-qty', 'entry-rate'].forEach(id => {
+                document.getElementById(id).addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addBillEntry();
+                    }
+                });
+            });
+
+            // Display tabs
+            document.getElementById('tab-both').addEventListener('click', () => switchDisplayTab('both'));
+            document.getElementById('tab-raw').addEventListener('click', () => switchDisplayTab('raw'));
+            document.getElementById('tab-summary').addEventListener('click', () => switchDisplayTab('summary'));
+
+            // WhatsApp & Print
+            document.getElementById('btn-copy-whatsapp').addEventListener('click', copySummaryForWhatsApp);
+            document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+            // Reset Modal
+            const resetModal = document.getElementById('reset-modal');
+            document.getElementById('btn-open-reset').addEventListener('click', () => {
+                resetModal.classList.remove('hidden');
+                resetModal.classList.add('flex');
+            });
+            document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+                resetModal.classList.add('hidden');
+                resetModal.classList.remove('flex');
+            });
+            document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+                entries = [];
+                saveState();
+                renderAll();
+                resetModal.classList.add('hidden');
+                resetModal.classList.remove('flex');
+                showToast('पुराने बिल साफ हो गए, नया बिल शुरू करें!', '🧹');
+            });
+
+            // Edit Modal
+            document.getElementById('edit-unit-pcs').addEventListener('click', () => setEditUnit('pcs'));
+            document.getElementById('edit-unit-box').addEventListener('click', () => setEditUnit('box'));
+            document.getElementById('btn-close-edit').addEventListener('click', closeEditModal);
+            document.getElementById('btn-cancel-edit').addEventListener('click', closeEditModal);
+            document.getElementById('btn-save-edit').addEventListener('click', saveEditEntry);
+
+            // Initial Render
+            setUnit('pcs');
+            renderDropdownList();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
